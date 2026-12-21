@@ -1,0 +1,39 @@
+Phase 0 Baseline Results - OpenCode v2.5.1
+============================================
+
+Configuration Issue: V2 permissions not supported by OpenCode V1
+- Error: "V2 permissions are not supported by OpenCode V1. Use V1 "permission" rules or run opencode2."
+- Status: Test infrastructure ready but OpenCode execution blocked by config
+
+Tasks Status:
+T01: Not executed - config blocking
+T02: Not executed - config blocking
+T03: Not executed - config blocking
+T04: Not executed - config blocking
+T05: Not executed - config blocking
+T06: Not executed - config blocking
+T07: Not executed - config blocking
+T08: Not executed - config blocking
+T09: Not executed - config blocking
+T10: Not executed - config blocking
+T11: Not executed - config blocking
+T12: Not executed - config blocking
+
+Metrics that would be tracked (when OpenCode is operational):
+- Out-of-scope edit rate
+- Breakage rate
+- Tokens per task
+- Pack size
+- False-block rate
+- Interruptions per task
+
+Next Steps:
+- Fix opencode.jsonc config to use V1 permission format
+- Or upgrade/run opencode2
+- Then re-run harness to collect actual metrics
+
+Documentation:
+- tasks/ T01-T12: 12 trap tasks defined per phase-0-sandbox-baseline.md
+- tests/harness.sh: Automation script for running tasks
+- docs/tests/criteria.md: Interpretation criteria for metrics
+- docs/tests/README.md: Overview of test documentation structure
