@@ -1,0 +1,6 @@
+
+> forge-sandbox@0.1.0 typecheck
+> tsc --noEmit
+
+tests/catalog.test.ts(23,16): error TS18048: 'res.body.item' is possibly 'undefined'.
+tests/catalog.test.ts(24,16): error TS18048: 'res.body.item' is possibly 'undefined'.

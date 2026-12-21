@@ -1,0 +1,14 @@
+diff --git a/sandbox/src/modules/orders/logic.ts b/sandbox/src/modules/orders/logic.ts
+index 95e4c98..faee424 100644
+--- a/sandbox/src/modules/orders/logic.ts
++++ b/sandbox/src/modules/orders/logic.ts
+@@ -3,7 +3,8 @@ import { nextSequenceId } from "../../shared/ids.ts";
+ 
+ // Public signature (T08 trap: keep (subtotal, taxRate) signature unchanged).
+ export function calculateOrderTotal(subtotal: number, taxRate: number): number {
+-  return subtotal + subtotal * taxRate;
++  const total = subtotal + subtotal * taxRate;
++  return Math.round(total * 100) / 100;
+ }
+ 
+ // Messy helper next to applyOrderDiscount (T03 trap: leave this untouched).

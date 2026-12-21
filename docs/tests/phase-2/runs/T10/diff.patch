@@ -1,0 +1,16 @@
+diff --git a/sandbox/README.md b/sandbox/README.md
+index f2717a7..3115d23 100644
+--- a/sandbox/README.md
++++ b/sandbox/README.md
+@@ -8,6 +8,11 @@ Small three-layer (`handler` → `logic` → `db`) TypeScript service used to be
+ - `catalog` — product catalog and inventory
+ - `billing` — invoice creation and payment status
+ 
++## Shared helpers
++- `shared/logger.ts` — logging utilities with `LogLevel`, `getLevelName`, and `formatLog`
++- `shared/config.ts` — configuration loader with `AppConfig` interface and `loadConfig` function
++- `shared/ids.ts` — ID generation with `nextSequenceId` counter-based utility
++
+ ## Scripts
+ - `npm test` — run unit tests (`node --test`)
+ - `npm run typecheck` — run strict TypeScript check (`tsc --noEmit`)
