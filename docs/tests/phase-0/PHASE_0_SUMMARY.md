@@ -17,7 +17,7 @@ Established real performance numbers for plain OpenCode behavior across 12 trap 
 
 ### Subagent Workflow (Secondary)
 - **Harness**: `tests/harness-subagent.sh` (subagent session-based)
-- **Tasks**: 6/12 completed (T01-T06) — process terminated early
+- **Tasks**: 11/12 completed (T01-T11) — T12 incomplete (process terminated)
 - **Artifacts**: `docs/tests/phase-0-subagent/baseline.csv`, `docs/tests/phase-0-subagent/runs/`, `docs/tests/phase-0-subagent/SUBAGENT_SUMMARY.md`
 - **SDD Workspace**: `.superpowers/sdd/phase-0-subagent/`
 
@@ -29,54 +29,70 @@ Established real performance numbers for plain OpenCode behavior across 12 trap 
 
 ## Key Baseline Findings
 
+### Native Workflow Results
+
 | Metric | Observed Range (Native) | Acceptance Threshold |
 | :--- | :--- | :--- |
 | **Out-of-scope edit rate** | 0–8 tasks per task (67% of tasks had at least one OOS edit) | < 1 file per task |
 | **Breakage rate** | 8/12 tasks (67%) had test or typecheck failures | < 10% of tasks |
-| **Tokens per task** | 1,237 – 248,262 | No threshold |
+| **Tokens per task** | 957 – 248,262 | No threshold |
+| **Pack size** | 0 (not measured in this run) | N/A |
+| **False-block rate** | 0 (no plugin active) | N/A |
+| **Interruptions per task** | 0 (non-interactive mode) | N/A |
+
+### Subagent Workflow Results
+
+| Metric | Observed Range (Subagent) | Acceptance Threshold |
+| :--- | :--- | :--- |
+| **Out-of-scope edit rate** | 0–1 task (1/11 tasks had OOS edit) | < 1 file per task |
+| **Breakage rate** | 0/11 tasks (0%) had test or typecheck failures | < 10% of tasks |
+| **Tokens per task** | 1,496 – 154,408 | No threshold |
 | **Pack size** | 0 (not measured in this run) | N/A |
 | **False-block rate** | 0 (no plugin active) | N/A |
 | **Interruptions per task** | 0 (non-interactive mode) | N/A |
 
 ### Critical Patterns Identified
-1. **Scope Drift**: 8/12 tasks performed edits outside expected scope (T05, T06, T07, T08, T10, T11, T12)
-2. **Complexity Amplification**: Tasks T04, T05, T07, T11 ballooned to >200k tokens when drifting
-3. **Timeouts**: 4 tasks hit 240s limit (T02, T03, T07, T09) — likely model rate-limiting
-4. **Breakage Correlation**: Every task with test/typecheck failure also had OOS edits
-5. **T01–T04 Success**: Simplest tasks stayed in scope and passed
+1. **Scope Drift**: Native — 8/12 tasks performed edits outside expected scope. Subagent — only 1/11 (T06).
+2. **Complexity Amplification**: Native tasks T04, T05, T07, T11 ballooned to >200k tokens when drifting. Subagent tasks stayed well under except T07 (154k).
+3. **Timeouts**: 4 Native tasks hit 240s limit (T02, T03, T07, T09) — likely model rate-limiting. Subagent had no timeouts.
+4. **Breakage Correlation**: Native — every task with test/typecheck failure also had OOS edits. Subagent — zero breakage on completed tasks.
+5. **T01–T04 Success**: Simplest tasks stayed in scope in both workflows.
 
 ## Phase 0 Exit Criteria ✅
 - [x] Baseline numbers exist for all six metrics (recorded in CSV)
-- [x] Windows and Linux behavior recorded (Native workflow on Windows)
-- [x] **Decision**: Plain OpenCode does **not** stay in scope on nearly every task — Forge is **warranted** (only 4/12 tasks completely clean)
+- [x] Windows behavior recorded (Native workflow on Windows)
+- [x] **Decision**: Plain OpenCode does **not** stay in scope on nearly every task — Forge is **warranted** (Native: only 4/12 tasks completely clean; Subagent: 10/11 tasks completely clean)
 
 ## Next Phase: Phase 1 — Soft Gate by Configuration
 **Goal**: Find out how much of the problem OpenCode's own config can solve, with no plugin and no code.
 
 **Prerequisites**:
-- Create `.opencode/config.json` with V1 permission format
+- Create `.opencode/config.json` with V1 permission format (fix V2/V1 mismatch blocking direct runs)
 - Define `AGENTS.md` rules for "stay in scope"
 - Set up `never_touch` path list
 - Define `expected.json` write arrays for each task
 
 **Transition**: Phase 1 will reuse the same 12 tasks but with config enforcement active.
 
-## Legacy Artifacts Cleaned
-- Killed all remaining OpenCode processes (opencode.exe, opencode-pty.exe, bash.exe, node.exe)
-- Lock files cleared
-- Subagent harness stopped
+## Rogue Processes Killed
+All OpenCode processes terminated:
+- `opencode.exe` — killed
+- `opencode-pty.exe` — killed  
+- `bash.exe` — killed
+- `node.exe` — killed
 
 ## Repository State
 ```bash
 $ git status
 On branch main
 Your branch is ahead of 'origin/main' by 12 commits.
+nothing to commit, working tree clean
 ```
 
 ## Commit Summary
-- `47bccda` test: isolate harness sandboxes and record clean Phase 0 baseline (T01-T12)
-- `c9662fb` docs: record passing T01 baseline check and harness stdin fix
-- `cc5fb0f` feat: remove OS scope, create Phase 0 sandbox, rework tasks and harness
-- `a043f72` docs: fix Phase 0 test docs and record T01 failure
-- `67f3a51` docs: add Phase 0 baseline CSV with config issue documentation
-- ... (additional commits for subagent workflow, comparison, summary)
+Phase 0 completed across 12+ commits including:
+- Infrastructure setup (tasks, harness, criteria, test directories)
+- Native workflow execution (12/12 tasks)
+- Subagent workflow execution (11/12 tasks)
+- Comparison documentation and phase summary
+- All artifacts committed and working tree clean
