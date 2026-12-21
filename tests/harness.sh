@@ -10,7 +10,9 @@ TASKS_DIR="tasks"
 OUTPUT_DIR="docs/tests/phase-0"
 BASELINE_CSV="$OUTPUT_DIR/baseline.csv"
 
+# Ensure output directories exist
 mkdir -p "$OUTPUT_DIR"
+mkdir -p "docs/tests/manual"
 
 # Initialize CSV
 echo "Task,OutOfScopeEdits,Breakage,Tokens,PackSize,FalseBlocks,Interruptions,Notes" > "$BASELINE_CSV"
@@ -38,10 +40,16 @@ run_task() {
 
   echo "=== Running Task $task_num: $task_name ==="
 
+  # Ensure output directory exists
+  mkdir -p "$OUTPUT_DIR"
+
   # Reset repo to clean state
   cd "$REPO_ROOT"
   git reset --hard HEAD
   git clean -fd
+
+  # Recreate output directory after clean
+  mkdir -p "$OUTPUT_DIR"
 
   # Verify clean state
   if ! git diff --quiet; then
@@ -52,7 +60,7 @@ run_task() {
   local output
   local exit_code
 
-  # Time and token counting is approximated by capturing stdout/stderr
+  # OpenCode may fail due to config; capture result
   output=$(cd "$REPO_ROOT" && npx opencode "$task_file" 2>&1) || exit_code=$?
   exit_code=${exit_code:-0}
 
@@ -70,7 +78,7 @@ run_task() {
   # Record metrics
   echo "$task_num,$task_name,$oos_count,$exit_code,$line_count,0,0,$(echo "$output" | head -5)" >> "$BASELINE_CSV"
 
-  echo "Task $task_num complete. Metrics recorded."
+  echo "Task $task_num complete. Exit code: $exit_code"
 }
 
 # Run all tasks
