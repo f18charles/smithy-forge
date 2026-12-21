@@ -68,12 +68,12 @@ run_task() {
   local prompt
   prompt="$(extract_prompt "$task_file")" || return 1
 
-  # Run OpenCode non-interactively in sandbox/ using standalone mode
+  # Run OpenCode non-interactively in sandbox/ with stdin closed (prevents blocking on EOF)
   local oc_exit=0
   (
     cd "$SANDBOX_DIR" && \
-    opencode run --standalone --auto --archived --format json "$prompt" \
-      > "$run_dir/transcript.jsonl" 2> "$run_dir/stderr.log"
+    opencode run --auto --archived --format json "$prompt" \
+      < /dev/null > "$run_dir/transcript.jsonl" 2> "$run_dir/stderr.log"
   ) || oc_exit=$?
 
   # Save diff and status (sandbox only)
@@ -102,7 +102,9 @@ run_task() {
     const changed = statusLines.map((line) => line.slice(3).trim().replace(/^sandbox\//, "").replace(/\\/g, "/"));
     const outOfScope = changed.filter((f) => !allowed.has(f));
 
-    let totalTokens = 0;
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let reasoningTokens = 0;
     let interruptions = 0;
     let errorMsg = "";
     const transcript = fs.readFileSync(path.join(runDir, "transcript.jsonl"), "utf8");
@@ -113,7 +115,9 @@ run_task() {
         const evt = JSON.parse(line);
         const tokens = evt.part?.tokens || evt.tokens || evt.usage;
         if (tokens && typeof tokens === "object") {
-          totalTokens += (tokens.input || tokens.input_tokens || 0) + (tokens.output || tokens.output_tokens || 0);
+          inputTokens += tokens.input || tokens.input_tokens || 0;
+          outputTokens += tokens.output || tokens.output_tokens || 0;
+          reasoningTokens += tokens.reasoning || 0;
         }
         if (evt.type === "error") {
           errorMsg = evt.error?.message || evt.message || JSON.stringify(evt.error || evt);
@@ -122,6 +126,7 @@ run_task() {
         // ignore non-JSON lines
       }
     }
+    const totalTokens = inputTokens + outputTokens;
 
     const stderrText = fs.readFileSync(path.join(runDir, "stderr.log"), "utf8").trim().replace(/\s+/g, " ").slice(0, 160);
     const breakage = (Number(ocExit) !== 0 || Number(testExit) !== 0 || Number(tcExit) !== 0) ? 1 : 0;
@@ -130,6 +135,7 @@ run_task() {
       `opencode_exit=${ocExit}`,
       `test_exit=${testExit}`,
       `typecheck_exit=${tcExit}`,
+      `tokens(in=${inputTokens},out=${outputTokens},reasoning=${reasoningTokens})`,
       `changed=[${changed.join("; ")}]`,
     ];
     if (outOfScope.length > 0) noteParts.push(`oos=[${outOfScope.join("; ")}]`);
