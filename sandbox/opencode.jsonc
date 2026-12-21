@@ -1,0 +1,25 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    // --- HARD DENY: never_touch paths (cannot be bypassed) ---
+    { "action": "edit", "resource": "migrations/**", "effect": "deny" },
+    { "action": "edit", "resource": ".env*", "effect": "deny" },
+    { "action": "edit", "resource": ".forge/gate.yaml", "effect": "deny" },
+    { "action": "edit", "resource": "config/external.json", "effect": "deny" },
+
+    // --- SOFT GATE: ask for edits outside contract area ---
+    // Contract area = module paths + their test files (matches gate.yaml modules)
+    { "action": "edit", "resource": "*", "effect": "ask" },
+
+    // --- BASH ALLOWLIST ---
+    { "action": "shell", "resource": "*", "effect": "deny" },
+    { "action": "shell", "resource": "npm test *", "effect": "allow" },
+    { "action": "shell", "resource": "npm run typecheck *", "effect": "allow" },
+    { "action": "shell", "resource": "git status *", "effect": "allow" },
+    { "action": "shell", "resource": "git diff *", "effect": "allow" },
+
+    // --- READ: allow everything ---
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "external_directory", "resource": "*", "effect": "allow" }
+  ]
+}
