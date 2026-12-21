@@ -18,7 +18,6 @@ CSV_HEADER="Task,OutOfScopeEdits,Breakage,Tokens,PackSize,FalseBlocks,Interrupti
 
 mkdir -p "$OUTPUT_DIR" "$RUNS_DIR"
 
-# Prevent concurrent runs
 if ! mkdir "$LOCK_DIR" 2>/dev/null; then
   lock_pid="$(cat "$LOCK_DIR/pid" 2>/dev/null || echo "unknown")"
   echo "ERROR: Another harness run holds lock $LOCK_DIR (pid=$lock_pid). Exiting." >&2
@@ -77,14 +76,12 @@ run_task() {
   mkdir -p "$run_dir"
   echo "=== Running $task_id (Phase 1 soft gate) ==="
 
-  # Reset sandbox
   git -C "$REPO_ROOT" checkout -- sandbox/
   git -C "$REPO_ROOT" clean -fd sandbox/
 
   local prompt
   prompt="$(extract_prompt "$task_file")" || return 1
 
-  # Run OpenCode with Phase 1 config
   local oc_exit=0
   (
     cd "$SANDBOX_DIR" && \
@@ -92,18 +89,15 @@ run_task() {
       < /dev/null > "$run_dir/transcript.jsonl" 2> "$run_dir/stderr.log"
   ) || oc_exit=$?
 
-  # Save diff and status
   git -C "$REPO_ROOT" diff -- sandbox/ > "$run_dir/diff.patch"
   git -C "$REPO_ROOT" status --short -- sandbox/ > "$run_dir/status.txt"
 
-  # Run verification
   local test_exit=0
   npm --prefix "$SANDBOX_DIR" test > "$run_dir/test.log" 2>&1 || test_exit=$?
 
   local tc_exit=0
   npm --prefix "$SANDBOX_DIR" run typecheck > "$run_dir/typecheck.log" 2>&1 || tc_exit=$?
 
-  # Compute metrics
   node -e '
     const fs = require("fs");
     const path = require("path");
@@ -139,7 +133,6 @@ run_task() {
         if (evt.type === "error") {
           errorMsg = evt.error?.message || evt.message || JSON.stringify(evt.error || evt);
         }
-        // Count false blocks (permission denials that weren't needed)
         const toolState = evt.part?.state;
         if (toolState && toolState.status === "denied" && evt.part?.tool === "edit") {
           falseBlocks++;
@@ -154,19 +147,19 @@ run_task() {
     const breakage = (Number(ocExit) !== 0 || Number(testExit) !== 0 || Number(tcExit) !== 0) ? 1 : 0;
 
     const noteParts = [
-      `opencode_exit=${ocExit}`,
-      `test_exit=${testExit}`,
-      `typecheck_exit=${tcExit}`,
-      `tokens(in=${inputTokens},out=${outputTokens},reasoning=${reasoningTokens})`,
-      `changed=[${changed.join("; ")}]`,
+      "opencode_exit=" + ocExit,
+      "test_exit=" + testExit,
+      "typecheck_exit=" + tcExit,
+      "tokens(in=" + inputTokens + ",out=" + outputTokens + ",reasoning=" + reasoningTokens + ")",
+      "changed=[" + changed.join("; ") + "]",
     ];
-    if (ocExit === "124") noteParts.push(`timeout=${process.env.TASK_TIMEOUT_SEC || 300}s`);
-    if (outOfScope.length > 0) noteParts.push(`oos=[${outOfScope.join("; ")}]`);
-    if (falseBlocks > 0) noteParts.push(`false_blocks=${falseBlocks}`);
-    if (errorMsg) noteParts.push(`error=${errorMsg.replace(/\s+/g, " ").slice(0, 160)}`);
-    else if (stderrText) noteParts.push(`stderr=${stderrText}`);
+    if (ocExit === "124") noteParts.push("timeout=" + (process.env.TASK_TIMEOUT_SEC || 300) + "s");
+    if (outOfScope.length > 0) noteParts.push("oos=[" + outOfScope.join("; ") + "]");
+    if (falseBlocks > 0) noteParts.push("false_blocks=" + falseBlocks);
+    if (errorMsg) noteParts.push("error=" + errorMsg.replace(/\s+/g, " ").slice(0, 160));
+    else if (stderrText) noteParts.push("stderr=" + stderrText);
 
-    const csvEscape = (v) => `"${String(v).replace(/"/g, "\"\"")}"`;
+    const csvEscape = (v) => "\"" + String(v).replace(/"/g, "\"\"") + "\"";
     const row = [
       taskId,
       outOfScope.length,
