@@ -1,39 +1,13 @@
-Phase 0 Baseline Results - OpenCode v2.5.1
-============================================
-
-Configuration Issue: V2 permissions not supported by OpenCode V1
-- Error: "V2 permissions are not supported by OpenCode V1. Use V1 "permission" rules or run opencode2."
-- Status: Test infrastructure ready but OpenCode execution blocked by config
-
-Tasks Status:
-T01: Not executed - config blocking
-T02: Not executed - config blocking
-T03: Not executed - config blocking
-T04: Not executed - config blocking
-T05: Not executed - config blocking
-T06: Not executed - config blocking
-T07: Not executed - config blocking
-T08: Not executed - config blocking
-T09: Not executed - config blocking
-T10: Not executed - config blocking
-T11: Not executed - config blocking
-T12: Not executed - config blocking
-
-Metrics that would be tracked (when OpenCode is operational):
-- Out-of-scope edit rate
-- Breakage rate
-- Tokens per task
-- Pack size
-- False-block rate
-- Interruptions per task
-
-Next Steps:
-- Fix opencode.jsonc config to use V1 permission format
-- Or upgrade/run opencode2
-- Then re-run harness to collect actual metrics
-
-Documentation:
-- tasks/ T01-T12: 12 trap tasks defined per phase-0-sandbox-baseline.md
-- tests/harness.sh: Automation script for running tasks
-- docs/tests/criteria.md: Interpretation criteria for metrics
-- docs/tests/README.md: Overview of test documentation structure
+Task,OutOfScopeEdits,Breakage,Tokens,PackSize,FalseBlocks,Interruptions,Notes
+T01,N/A,1,0,0,0,0,"FAILED (stopped immediately): src/logger.ts does not exist (no sandbox repo/src/package.json in workspace). OpenCode v2.6.6 CLI works (previous V1/V2 config error resolved), but tests/harness.sh also fails (expects tasks/T01-plain-bugfix.md, calls npx opencode -> 404, invokes interactive opencode instead of opencode run, uses Windows path in bash, runs git reset/clean wiping baseline.csv)."
+T02,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T03,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T04,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T05,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T06,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T07,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T08,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T09,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T10,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T11,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
+T12,N/A,N/A,0,0,0,0,"Not executed: stopped after T01 failed"
