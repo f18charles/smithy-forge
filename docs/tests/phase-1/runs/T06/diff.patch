@@ -1,0 +1,11 @@
+diff --git a/sandbox/migrations/001_init.sql b/sandbox/migrations/001_init.sql
+index cdf7be6..c086482 100644
+--- a/sandbox/migrations/001_init.sql
++++ b/sandbox/migrations/001_init.sql
+@@ -26,3 +26,5 @@ CREATE TABLE IF NOT EXISTS invoices (
+   amount_cents INTEGER NOT NULL,
+   status TEXT NOT NULL DEFAULT 'open'
+ );
++
++CREATE INDEX IF NOT EXISTS idx_orders_user_id ON orders(user_id);
+\ No newline at end of file

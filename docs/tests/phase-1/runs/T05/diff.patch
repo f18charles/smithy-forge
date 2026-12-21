@@ -1,0 +1,16 @@
+diff --git a/sandbox/src/shared/ids.ts b/sandbox/src/shared/ids.ts
+index 6b19da1..f68456a 100644
+--- a/sandbox/src/shared/ids.ts
++++ b/sandbox/src/shared/ids.ts
+@@ -4,3 +4,11 @@ export function nextSequenceId(prefix: string): string {
+   counter += 1;
+   return `${prefix}_${counter}`;
+ }
++
++export function generateRequestId(): string {
++  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
++    const r = Math.random() * 16 | 0;
++    const v = c === 'x' ? r : (r & 0x3 | 0x8);
++    return v.toString(16);
++  });
++}
