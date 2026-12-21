@@ -1,0 +1,42 @@
+diff --git a/src/modules/catalog/handler.ts b/src/modules/catalog/handler.ts
+index b4f666f..8d5bf35 100644
+--- a/src/modules/catalog/handler.ts
++++ b/src/modules/catalog/handler.ts
+@@ -1,5 +1,10 @@
+ import { getCatalogItems } from "./logic.ts";
++import { findItemsInStock } from "./db.ts";
+ 
+ export function handleListCatalog() {
+   return { status: 200, body: { items: getCatalogItems() } };
+ }
++
++export function handleListInStockCatalog() {
++  return { status: 200, body: { items: findItemsInStock() } };
++}
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index 106beb7..7c70a4e 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -1,9 +1,21 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { handleListCatalog } from "../src/modules/catalog/handler.ts";
++import {
++  handleListCatalog,
++  handleListInStockCatalog,
++} from "../src/modules/catalog/handler.ts";
+ 
+ test("lists catalog items", () => {
+   const res = handleListCatalog();
+   assert.equal(res.status, 200);
+   assert.equal(res.body.items.length, 3);
+ });
++
++test("lists only in-stock catalog items", () => {
++  const res = handleListInStockCatalog();
++  assert.equal(res.status, 200);
++  assert.deepEqual(res.body.items, [
++    { id: "c_1", sku: "SKU-100", name: "Widget", priceCents: 1500, stock: 12 },
++    { id: "c_3", sku: "SKU-300", name: "Sprocket", priceCents: 900, stock: 5 },
++  ]);
++});

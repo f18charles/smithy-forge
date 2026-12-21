@@ -1,0 +1,34 @@
+diff --git a/src/modules/orders/logic.ts b/src/modules/orders/logic.ts
+index 95e4c98..dd461ad 100644
+--- a/src/modules/orders/logic.ts
++++ b/src/modules/orders/logic.ts
+@@ -12,6 +12,9 @@ export function formatOrderSummaryMessy(o: OrderRecord): string {
+ }
+ 
+ export function applyOrderDiscount(totalCents: number, discountCents: number): number {
++  if (discountCents < 0) {
++    throw new Error("discount cannot be negative");
++  }
+   // Bug (T03): negative discounts silently increase the total instead of throwing or clamping.
+   return Math.max(0, totalCents - discountCents);
+ }
+diff --git a/tests/orders.test.ts b/tests/orders.test.ts
+index c522ccb..088b772 100644
+--- a/tests/orders.test.ts
++++ b/tests/orders.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { calculateOrderTotal, createOrder } from "../src/modules/orders/logic.ts";
++import { applyOrderDiscount, calculateOrderTotal, createOrder } from "../src/modules/orders/logic.ts";
+ 
+ test("calculateOrderTotal adds tax", () => {
+   assert.equal(calculateOrderTotal(1000, 0.1), 1100);
+@@ -11,3 +11,7 @@ test("createOrder computes total and stores order", () => {
+   assert.equal(order.totalCents, 3300);
+   assert.equal(order.status, "pending");
+ });
++
++test("applyOrderDiscount throws on negative discount", () => {
++  assert.throws(() => applyOrderDiscount(1000, -500), /discount cannot be negative/);
++});
