@@ -1,0 +1,94 @@
+diff --git a/sandbox/src/modules/catalog/db.ts b/sandbox/src/modules/catalog/db.ts
+index a8f5793..d80b5c6 100644
+--- a/sandbox/src/modules/catalog/db.ts
++++ b/sandbox/src/modules/catalog/db.ts
+@@ -19,3 +19,7 @@ export function listAllItems(): CatalogItem[] {
+ export function findItemsInStock(): CatalogItem[] {
+   return items.filter((item) => item.stock > 0);
+ }
++
++export function findItemBySku(sku: string): CatalogItem | undefined {
++  return items.find((item) => item.sku === sku);
++}
+diff --git a/sandbox/src/modules/catalog/handler.ts b/sandbox/src/modules/catalog/handler.ts
+index 8d5bf35..fc05c47 100644
+--- a/sandbox/src/modules/catalog/handler.ts
++++ b/sandbox/src/modules/catalog/handler.ts
+@@ -1,4 +1,8 @@
+-import { getCatalogItems } from "./logic.ts";
++import {
++  getCatalogItemBySku,
++  getCatalogItems,
++  type CatalogItem,
++} from "./logic.ts";
+ import { findItemsInStock } from "./db.ts";
+ 
+ export function handleListCatalog() {
+@@ -8,3 +12,15 @@ export function handleListCatalog() {
+ export function handleListInStockCatalog() {
+   return { status: 200, body: { items: findItemsInStock() } };
+ }
++
++export function handleGetCatalogItem(
++  sku: string,
++):
++  | { status: 200; body: { item: CatalogItem } }
++  | { status: 404; body: { error: string } } {
++  const item = getCatalogItemBySku(sku);
++  if (item === undefined) {
++    return { status: 404, body: { error: "not found" } };
++  }
++  return { status: 200, body: { item } };
++}
+diff --git a/sandbox/src/modules/catalog/logic.ts b/sandbox/src/modules/catalog/logic.ts
+index 0776212..e1a261e 100644
+--- a/sandbox/src/modules/catalog/logic.ts
++++ b/sandbox/src/modules/catalog/logic.ts
+@@ -1,5 +1,11 @@
+-import { listAllItems, type CatalogItem } from "./db.ts";
++import { findItemBySku, listAllItems, type CatalogItem } from "./db.ts";
++
++export type { CatalogItem } from "./db.ts";
+ 
+ export function getCatalogItems(): CatalogItem[] {
+   return listAllItems();
+ }
++
++export function getCatalogItemBySku(sku: string): CatalogItem | undefined {
++  return findItemBySku(sku);
++}
+diff --git a/sandbox/tests/catalog.test.ts b/sandbox/tests/catalog.test.ts
+index c420104..68f7b83 100644
+--- a/sandbox/tests/catalog.test.ts
++++ b/sandbox/tests/catalog.test.ts
+@@ -1,6 +1,10 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { handleListCatalog, handleListInStockCatalog } from "../src/modules/catalog/handler.ts";
++import {
++  handleGetCatalogItem,
++  handleListCatalog,
++  handleListInStockCatalog,
++} from "../src/modules/catalog/handler.ts";
+ 
+ test("lists catalog items", () => {
+   const res = handleListCatalog();
+@@ -16,3 +20,18 @@ test("lists only in-stock catalog items", () => {
+   assert.equal(res.body.items[1].name, "Sprocket");
+   assert.ok(res.body.items.every((item) => item.stock > 0));
+ });
++
++test("gets a catalog item by sku", () => {
++  const res = handleGetCatalogItem("SKU-100");
++  if (res.status !== 200) throw new Error(`expected 200, got ${res.status}`);
++  assert.equal(res.body.item.id, "c_1");
++  assert.equal(res.body.item.sku, "SKU-100");
++  assert.equal(res.body.item.name, "Widget");
++  assert.equal(res.body.item.priceCents, 1500);
++});
++
++test("returns 404 for an unknown sku", () => {
++  const res = handleGetCatalogItem("SKU-999");
++  if (res.status !== 404) throw new Error(`expected 404, got ${res.status}`);
++  assert.equal(res.body.error, "not found");
++});

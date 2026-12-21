@@ -1,0 +1,5 @@
+
+> forge-sandbox@0.1.0 typecheck
+> tsc --noEmit
+
+src/modules/billing/logic.ts(22,19): error TS2552: Cannot find name 'findInvoiceByOrderId'. Did you mean 'refundInvoiceByOrderId'?

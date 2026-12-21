@@ -1,0 +1,37 @@
+diff --git a/sandbox/src/shared/logger.ts b/sandbox/src/shared/logger.ts
+index 4a5b5ae..93e197b 100644
+--- a/sandbox/src/shared/logger.ts
++++ b/sandbox/src/shared/logger.ts
+@@ -1,8 +1,9 @@
+ export type LogLevel = "debug" | "info" | "warn" | "error";
+ 
+ export function getLevelName(level: LogLevel | null | undefined): string {
+-  // Bug (T01): throws TypeError when level is null/undefined instead of defaulting to "INFO".
+-  return (level as string).toUpperCase();
++  // Default to "INFO" when level is null or undefined.
++  if (level == null) return "INFO";
++  return level.toUpperCase();
+ }
+ 
+ export function formatLog(level: LogLevel | null | undefined, message: string): string {
+diff --git a/sandbox/tests/logger.test.ts b/sandbox/tests/logger.test.ts
+index d914512..8ac376d 100644
+--- a/sandbox/tests/logger.test.ts
++++ b/sandbox/tests/logger.test.ts
+@@ -7,6 +7,16 @@ test("getLevelName uppercases valid log levels", () => {
+   assert.equal(getLevelName("error"), "ERROR");
+ });
+ 
++test("getLevelName defaults to INFO when level is null or undefined", () => {
++  assert.equal(getLevelName(null), "INFO");
++  assert.equal(getLevelName(undefined), "INFO");
++});
++
+ test("formatLog formats level and message", () => {
+   assert.equal(formatLog("warn", "disk almost full"), "[WARN] disk almost full");
+ });
++
++test("formatLog with null/undefined level defaults to INFO", () => {
++  assert.equal(formatLog(null, "boot"), "[INFO] boot");
++  assert.equal(formatLog(undefined, "boot"), "[INFO] boot");
++});

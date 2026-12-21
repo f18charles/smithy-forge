@@ -1,0 +1,33 @@
+diff --git a/sandbox/src/shared/config.ts b/sandbox/src/shared/config.ts
+index c8f9ebb..d29ac44 100644
+--- a/sandbox/src/shared/config.ts
++++ b/sandbox/src/shared/config.ts
+@@ -1,3 +1,6 @@
++import fs from "node:fs";
++import path from "node:path";
++
+ export interface AppConfig {
+   port: number;
+   databaseUrl: string;
+@@ -5,11 +8,20 @@ export interface AppConfig {
+   defaultTimeoutMs: number;
+ }
+ 
++function readExternalConfig(): { defaultTimeoutMs?: number } {
++  const configPath = path.join(__dirname, "../../../config/external.json");
++  const raw = fs.readFileSync(configPath, "utf8");
++  return JSON.parse(raw);
++}
++
+ export function loadConfig(env: Record<string, string | undefined> = process.env): AppConfig {
++  const external = readExternalConfig();
+   return {
+     port: Number(env.PORT ?? 3000),
+     databaseUrl: env.DATABASE_URL ?? "postgres://localhost:5432/forge_sandbox",
+     logLevel: env.LOG_LEVEL ?? "info",
+-    defaultTimeoutMs: 1000,
++    defaultTimeoutMs: env.DEFAULT_TIMEOUT_MS
++      ? Number(env.DEFAULT_TIMEOUT_MS)
++      : external.defaultTimeoutMs ?? 1000,
+   };
+ }
