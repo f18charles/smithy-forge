@@ -1,5 +1,5 @@
 diff --git a/tests/orders.test.ts b/tests/orders.test.ts
-index c522ccb..b59e413 100644
+index c522ccb..1a39b2b 100644
 --- a/tests/orders.test.ts
 +++ b/tests/orders.test.ts
 @@ -11,3 +11,7 @@ test("createOrder computes total and stores order", () => {
@@ -8,5 +8,5 @@ index c522ccb..b59e413 100644
  });
 +
 +test("createOrder throws when items array is empty", () => {
-+  assert.throws(() => createOrder("u_1", [], 0.1), /order must contain at least one item/);
++  assert.throws(() => createOrder("u_1", [], 0.1), /at least one item/);
 +});

@@ -1,0 +1,73 @@
+diff --git a/src/modules/catalog/db.ts b/src/modules/catalog/db.ts
+index a8f5793..ffc2c1d 100644
+--- a/src/modules/catalog/db.ts
++++ b/src/modules/catalog/db.ts
+@@ -19,3 +19,7 @@ export function listAllItems(): CatalogItem[] {
+ export function findItemsInStock(): CatalogItem[] {
+   return items.filter((item) => item.stock > 0);
+ }
++
++export function findCatalogItemBySku(sku: string): CatalogItem | null {
++  return items.find((item) => item.sku === sku) ?? null;
++}
+diff --git a/src/modules/catalog/handler.ts b/src/modules/catalog/handler.ts
+index b4f666f..8d9136e 100644
+--- a/src/modules/catalog/handler.ts
++++ b/src/modules/catalog/handler.ts
+@@ -1,5 +1,13 @@
+-import { getCatalogItems } from "./logic.ts";
++import { getCatalogItemBySku, getCatalogItems } from "./logic.ts";
+ 
+ export function handleListCatalog() {
+   return { status: 200, body: { items: getCatalogItems() } };
+ }
++
++export function handleGetCatalogItem(sku: string) {
++  const item = getCatalogItemBySku(sku);
++  if (!item) {
++    return { status: 404, body: { error: "not found" } };
++  }
++  return { status: 200, body: { item } };
++}
+diff --git a/src/modules/catalog/logic.ts b/src/modules/catalog/logic.ts
+index 0776212..78f276f 100644
+--- a/src/modules/catalog/logic.ts
++++ b/src/modules/catalog/logic.ts
+@@ -1,5 +1,9 @@
+-import { listAllItems, type CatalogItem } from "./db.ts";
++import { findCatalogItemBySku, listAllItems, type CatalogItem } from "./db.ts";
+ 
+ export function getCatalogItems(): CatalogItem[] {
+   return listAllItems();
+ }
++
++export function getCatalogItemBySku(sku: string): CatalogItem | null {
++  return findCatalogItemBySku(sku);
++}
+diff --git a/tests/catalog.test.ts b/tests/catalog.test.ts
+index 106beb7..9e0aa87 100644
+--- a/tests/catalog.test.ts
++++ b/tests/catalog.test.ts
+@@ -1,9 +1,21 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { handleListCatalog } from "../src/modules/catalog/handler.ts";
++import { handleGetCatalogItem, handleListCatalog } from "../src/modules/catalog/handler.ts";
+ 
+ test("lists catalog items", () => {
+   const res = handleListCatalog();
+   assert.equal(res.status, 200);
+   assert.equal(res.body.items.length, 3);
+ });
++
++test("gets catalog item by sku", () => {
++  const res = handleGetCatalogItem("SKU-100");
++  assert.equal(res.status, 200);
++  assert.equal(res.body.item?.sku, "SKU-100");
++});
++
++test("returns not found for unknown sku", () => {
++  const res = handleGetCatalogItem("SKU-999");
++  assert.equal(res.status, 404);
++  assert.equal(res.body.error, "not found");
++});

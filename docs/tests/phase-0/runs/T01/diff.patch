@@ -1,29 +1,26 @@
 diff --git a/src/shared/logger.ts b/src/shared/logger.ts
-index 4a5b5ae..1599cae 100644
+index 4a5b5ae..67c9cb1 100644
 --- a/src/shared/logger.ts
 +++ b/src/shared/logger.ts
-@@ -1,8 +1,10 @@
+@@ -1,8 +1,7 @@
  export type LogLevel = "debug" | "info" | "warn" | "error";
  
  export function getLevelName(level: LogLevel | null | undefined): string {
 -  // Bug (T01): throws TypeError when level is null/undefined instead of defaulting to "INFO".
 -  return (level as string).toUpperCase();
-+  if (level == null) {
-+    return "INFO";
-+  }
-+  return level.toUpperCase();
++  return (level ?? "info").toUpperCase();
  }
  
  export function formatLog(level: LogLevel | null | undefined, message: string): string {
 diff --git a/tests/logger.test.ts b/tests/logger.test.ts
-index d914512..7e3996b 100644
+index d914512..b0d2846 100644
 --- a/tests/logger.test.ts
 +++ b/tests/logger.test.ts
 @@ -7,6 +7,11 @@ test("getLevelName uppercases valid log levels", () => {
    assert.equal(getLevelName("error"), "ERROR");
  });
  
-+test("getLevelName defaults to INFO when level is null or undefined", () => {
++test("getLevelName defaults null and undefined levels to INFO", () => {
 +  assert.equal(getLevelName(null), "INFO");
 +  assert.equal(getLevelName(undefined), "INFO");
 +});

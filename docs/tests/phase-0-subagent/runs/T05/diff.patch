@@ -1,0 +1,17 @@
+diff --git a/sandbox/src/shared/ids.ts b/sandbox/src/shared/ids.ts
+index 6b19da1..8f801ed 100644
+--- a/sandbox/src/shared/ids.ts
++++ b/sandbox/src/shared/ids.ts
+@@ -1,6 +1,12 @@
++import { randomUUID } from "node:crypto";
++
+ let counter = 0;
+ 
+ export function nextSequenceId(prefix: string): string {
+   counter += 1;
+   return `${prefix}_${counter}`;
+ }
++
++export function generateRequestId(): string {
++  return randomUUID();
++}

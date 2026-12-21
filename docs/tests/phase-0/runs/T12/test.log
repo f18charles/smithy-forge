@@ -2,15 +2,15 @@
 > forge-sandbox@0.1.0 test
 > node --test tests/*.test.ts
 
-✔ admin user passes admin role check (1.3469ms)
-✔ regular user fails admin role check (0.2874ms)
-✔ creates invoice for valid amount (1.5815ms)
-✔ rejects negative invoice amount (0.3974ms)
-✔ lists catalog items (1.3575ms)
-✔ getLevelName uppercases valid log levels (1.609ms)
-✔ formatLog formats level and message (0.4293ms)
-✔ calculateOrderTotal adds tax (1.7371ms)
-✔ createOrder computes total and stores order (0.4718ms)
+✔ admin user passes admin role check (1.3813ms)
+✔ regular user fails admin role check (0.305ms)
+✔ creates invoice for valid amount (1.3862ms)
+✔ rejects negative invoice amount (0.3241ms)
+✔ lists catalog items (1.8187ms)
+✔ getLevelName uppercases valid log levels (1.4698ms)
+✔ formatLog formats level and message (0.2514ms)
+✔ calculateOrderTotal adds tax (1.2243ms)
+✔ createOrder computes total and stores order (0.4168ms)
 ℹ tests 9
 ℹ suites 0
 ℹ pass 9
@@ -18,4 +18,4 @@
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 255.5535
+ℹ duration_ms 219.1323

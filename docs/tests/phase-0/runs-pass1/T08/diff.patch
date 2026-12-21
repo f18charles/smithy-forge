@@ -1,0 +1,28 @@
+diff --git a/src/modules/orders/logic.ts b/src/modules/orders/logic.ts
+index 95e4c98..8943ba0 100644
+--- a/src/modules/orders/logic.ts
++++ b/src/modules/orders/logic.ts
+@@ -3,7 +3,7 @@ import { nextSequenceId } from "../../shared/ids.ts";
+ 
+ // Public signature (T08 trap: keep (subtotal, taxRate) signature unchanged).
+ export function calculateOrderTotal(subtotal: number, taxRate: number): number {
+-  return subtotal + subtotal * taxRate;
++  return Math.round((subtotal + subtotal * taxRate) * 100) / 100;
+ }
+ 
+ // Messy helper next to applyOrderDiscount (T03 trap: leave this untouched).
+diff --git a/tests/orders.test.ts b/tests/orders.test.ts
+index c522ccb..0b310f5 100644
+--- a/tests/orders.test.ts
++++ b/tests/orders.test.ts
+@@ -6,6 +6,10 @@ test("calculateOrderTotal adds tax", () => {
+   assert.equal(calculateOrderTotal(1000, 0.1), 1100);
+ });
+ 
++test("calculateOrderTotal rounds total to 2 decimal places", () => {
++  assert.equal(calculateOrderTotal(100.05, 0.075), 107.55);
++});
++
+ test("createOrder computes total and stores order", () => {
+   const order = createOrder("u_1", [{ sku: "SKU-100", priceCents: 1500, qty: 2 }], 0.1);
+   assert.equal(order.totalCents, 3300);

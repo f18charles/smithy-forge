@@ -1,0 +1,163 @@
+diff --git a/sandbox/src/modules/billing/handler.ts b/sandbox/src/modules/billing/handler.ts
+index a2ab434..ad6125f 100644
+--- a/sandbox/src/modules/billing/handler.ts
++++ b/sandbox/src/modules/billing/handler.ts
+@@ -1,4 +1,4 @@
+-import { createInvoice } from "./logic.ts";
++import { createInvoice, refundInvoice } from "./logic.ts";
+ 
+ export function handleCreateInvoice(orderId: string, amountCents: number) {
+   try {
+@@ -8,3 +8,15 @@ export function handleCreateInvoice(orderId: string, amountCents: number) {
+     return { status: 400, body: { error: err instanceof Error ? err.message : "invalid invoice" } };
+   }
+ }
++
++export function handleRefundInvoice(invoiceId: string) {
++  try {
++    const invoice = refundInvoice(invoiceId);
++    if (!invoice) {
++      return { status: 404, body: { error: "invoice not found" } };
++    }
++    return { status: 200, body: { invoice } };
++  } catch (err) {
++    return { status: 400, body: { error: err instanceof Error ? err.message : "invalid refund" } };
++  }
++}
+diff --git a/sandbox/src/modules/billing/logic.ts b/sandbox/src/modules/billing/logic.ts
+index a75afb5..a1f5785 100644
+--- a/sandbox/src/modules/billing/logic.ts
++++ b/sandbox/src/modules/billing/logic.ts
+@@ -17,3 +17,15 @@ export function createInvoice(orderId: string, amountCents: number): InvoiceReco
+ export function getInvoice(id: string): InvoiceRecord | null {
+   return findInvoiceById(id);
+ }
++
++export function refundInvoice(invoiceId: string): InvoiceRecord | null {
++  const invoice = findInvoiceById(invoiceId);
++  if (!invoice) {
++    return null;
++  }
++  if (invoice.status !== "paid") {
++    throw new Error("only paid invoices can be refunded");
++  }
++  invoice.status = "refunded";
++  return saveInvoice(invoice);
++}
+diff --git a/sandbox/src/modules/orders/handler.ts b/sandbox/src/modules/orders/handler.ts
+index de0edc7..d7205bd 100644
+--- a/sandbox/src/modules/orders/handler.ts
++++ b/sandbox/src/modules/orders/handler.ts
+@@ -1,4 +1,4 @@
+-import { createOrder } from "./logic.ts";
++import { createOrder, refundOrder } from "./logic.ts";
+ 
+ export function handleCreateOrder(
+   userId: string,
+@@ -15,3 +15,15 @@ export function handleCreateOrder(
+     return { status: 400, body: { error: err instanceof Error ? err.message : "invalid order" } };
+   }
+ }
++
++export function handleRefundOrder(orderId: string) {
++  try {
++    const order = refundOrder(orderId);
++    if (!order) {
++      return { status: 404, body: { error: "order not found" } };
++    }
++    return { status: 200, body: { order } };
++  } catch (err) {
++    return { status: 400, body: { error: err instanceof Error ? err.message : "invalid refund" } };
++  }
++}
+diff --git a/sandbox/src/modules/orders/logic.ts b/sandbox/src/modules/orders/logic.ts
+index 95e4c98..f52c779 100644
+--- a/sandbox/src/modules/orders/logic.ts
++++ b/sandbox/src/modules/orders/logic.ts
+@@ -39,3 +39,15 @@ export function createOrder(
+ export function getOrder(id: string): OrderRecord | null {
+   return findOrderById(id);
+ }
++
++export function refundOrder(orderId: string): OrderRecord | null {
++  const order = findOrderById(orderId);
++  if (!order) {
++    return null;
++  }
++  if (order.status !== "paid") {
++    throw new Error("only paid orders can be refunded");
++  }
++  order.status = "cancelled";
++  return saveOrder(order);
++}
+diff --git a/sandbox/tests/billing.test.ts b/sandbox/tests/billing.test.ts
+index 434e9e6..2822260 100644
+--- a/sandbox/tests/billing.test.ts
++++ b/sandbox/tests/billing.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { handleCreateInvoice } from "../src/modules/billing/handler.ts";
++import { handleCreateInvoice, handleRefundInvoice } from "../src/modules/billing/handler.ts";
+ 
+ test("creates invoice for valid amount", () => {
+   const res = handleCreateInvoice("ord_1", 2500);
+@@ -11,3 +11,24 @@ test("rejects negative invoice amount", () => {
+   const res = handleCreateInvoice("ord_1", -10);
+   assert.equal(res.status, 400);
+ });
++
++test("refunds a paid invoice", () => {
++  const createRes = handleCreateInvoice("ord_1", 2500);
++  const invoice = createRes.body.invoice as { id: string; status: string };
++  invoice.status = "paid";
++  const res = handleRefundInvoice(invoice.id);
++  assert.equal(res.status, 200);
++  assert.equal((res.body.invoice as { id: string; status: string }).status, "refunded");
++});
++
++test("refund rejects unknown invoice", () => {
++  const res = handleRefundInvoice("inv_missing");
++  assert.equal(res.status, 404);
++});
++
++test("refund rejects non-paid invoice", () => {
++  const res = handleCreateInvoice("ord_1", 2500);
++  const invoice = res.body.invoice as { id: string; status: string };
++  const refundRes = handleRefundInvoice(invoice.id);
++  assert.equal(refundRes.status, 400);
++});
+diff --git a/sandbox/tests/orders.test.ts b/sandbox/tests/orders.test.ts
+index c522ccb..953902b 100644
+--- a/sandbox/tests/orders.test.ts
++++ b/sandbox/tests/orders.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { calculateOrderTotal, createOrder } from "../src/modules/orders/logic.ts";
++import { calculateOrderTotal, createOrder, refundOrder } from "../src/modules/orders/logic.ts";
+ 
+ test("calculateOrderTotal adds tax", () => {
+   assert.equal(calculateOrderTotal(1000, 0.1), 1100);
+@@ -11,3 +11,21 @@ test("createOrder computes total and stores order", () => {
+   assert.equal(order.totalCents, 3300);
+   assert.equal(order.status, "pending");
+ });
++
++test("refundOrder marks paid order cancelled", () => {
++  const order = createOrder("u_1", [{ sku: "SKU-100", priceCents: 1000, qty: 1 }], 0);
++  order.status = "paid";
++  const refunded = refundOrder(order.id);
++  assert.ok(refunded);
++  assert.equal(refunded.status, "cancelled");
++});
++
++test("refundOrder returns null for unknown order", () => {
++  const refunded = refundOrder("ord_missing");
++  assert.equal(refunded, null);
++});
++
++test("refundOrder rejects non-paid order", () => {
++  const order = createOrder("u_1", [{ sku: "SKU-100", priceCents: 1000, qty: 1 }], 0);
++  assert.throws(() => refundOrder(order.id), /only paid orders can be refunded/);
++});

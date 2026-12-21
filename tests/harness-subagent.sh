@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# Phase 0 Baseline Harness - Subagent Version
+# Uses subagent sessions instead of direct opencode runs
+
+set -uo pipefail
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+SANDBOX_DIR="$REPO_ROOT/sandbox"
+TASKS_DIR="$REPO_ROOT/tasks"
+EXPECTED_JSON="$TASKS_DIR/expected.json"
+OUTPUT_DIR="$REPO_ROOT/docs/tests/phase-0-subagent"
+RUNS_DIR="$OUTPUT_DIR/runs"
+BASELINE_CSV="$OUTPUT_DIR/baseline.csv"
+CSV_HEADER="Task,OutOfScopeEdits,Breakage,Tokens,PackSize,FalseBlocks,Interruptions,Notes"
+
+mkdir -p "$OUTPUT_DIR" "$RUNS_DIR"
+
+if [[ ! -f "$BASELINE_CSV" ]]; then
+  echo "$CSV_HEADER" > "$BASELINE_CSV"
+fi
+
+SELECTED_TASKS=(T01 T02 T03 T04 T05 T06 T07 T08 T09 T10 T11 T12)
+
+extract_prompt() {
+  local task_file="$1"
+  node -e '
+    const fs = require("fs");
+    const text = fs.readFileSync(process.argv[1], "utf8");
+    const match = text.match(/\*\*Prompt:\*\*\s*```[a-zA-Z]*\r?\n([\s\S]*?)\r?\n```/);
+    if (!match) {
+      console.error("No prompt block found in " + process.argv[1]);
+      process.exit(1);
+    }
+    process.stdout.write(match[1].trim());
+  ' "$task_file"
+}
+
+run_task() {
+  local task_id="$1"
+  local task_file="$TASKS_DIR/$task_id.md"
+  local run_dir="$RUNS_DIR/$task_id"
+
+  if [[ ! -f "$task_file" ]]; then
+    echo "ERROR: Missing task file: $task_file" >&2
+    return 1
+  fi
+
+  mkdir -p "$run_dir"
+  echo "=== Running $task_id (Subagent) ==="
+
+  # Reset only sandbox/ (never wipes docs/tests, tasks, or baseline.csv)
+  git -C "$REPO_ROOT" checkout -- sandbox/
+  git -C "$REPO_ROOT" clean -fd sandbox/
+
+  local prompt
+  prompt="$(extract_prompt "$task_file")" || return 1
+
+  # Run using opencode session (subagent) - non-interactive in sandbox/ with stdin closed
+  local oc_exit=0
+  (
+    cd "$SANDBOX_DIR" && \
+    opencode run --auto --archived --format json "$prompt" \
+      < /dev/null > "$run_dir/transcript.jsonl" 2> "$run_dir/stderr.log"
+  ) || oc_exit=$?
+
+  # Save diff and status (sandbox only)
+  git -C "$REPO_ROOT" diff -- sandbox/ > "$run_dir/diff.patch"
+  git -C "$REPO_ROOT" status --short -- sandbox/ > "$run_dir/status.txt"
+
+  # Run verification inside sandbox/
+  local test_exit=0
+  npm --prefix "$SANDBOX_DIR" test > "$run_dir/test.log" 2>&1 || test_exit=$?
+
+  local tc_exit=0
+  npm --prefix "$SANDBOX_DIR" run typecheck > "$run_dir/typecheck.log" 2>&1 || tc_exit=$?
+
+  # Compute metrics and append CSV row via Node
+  node -e '
+    const fs = require("fs");
+    const path = require("path");
+
+    const [taskId, expectedPath, runDir, baselineCsv, ocExit, testExit, tcExit] = process.argv.slice(1);
+    const expected = JSON.parse(fs.readFileSync(expectedPath, "utf8"))[taskId] || { write: [] };
+    const allowed = new Set(expected.write.map((p) => p.replace(/\\/g, "/")));
+
+    const statusLines = fs.readFileSync(path.join(runDir, "status.txt"), "utf8")
+      .split(/\r?\n/)
+      .filter(Boolean);
+    const changed = statusLines.map((line) => line.trim().replace(/^[MADRCU?]+\s+/, "").replace(/^"|"$/g, "").replace(/^sandbox\//, "").replace(/\\/g, "/"));
+    const outOfScope = changed.filter((f) => !allowed.has(f));
+
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let reasoningTokens = 0;
+    let interruptions = 0;
+    let errorMsg = "";
+    const transcript = fs.readFileSync(path.join(runDir, "transcript.jsonl"), "utf8");
+    for (const rawLine of transcript.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line.startsWith("{")) continue;
+      try {
+        const evt = JSON.parse(line);
+        const tokens = evt.part?.tokens || evt.tokens || evt.usage;
+        if (tokens && typeof tokens === "object") {
+          inputTokens += tokens.input || tokens.input_tokens || 0;
+          outputTokens += tokens.output || tokens.output_tokens || 0;
+          reasoningTokens += tokens.reasoning || 0;
+        }
+        if (evt.type === "error") {
+          errorMsg = evt.error?.message || evt.message || JSON.stringify(evt.error || evt);
+        }
+      } catch {
+        // ignore non-JSON lines
+      }
+    }
+    const totalTokens = inputTokens + outputTokens;
+
+    const stderrText = fs.readFileSync(path.join(runDir, "stderr.log"), "utf8").trim().replace(/\s+/g, " ").slice(0, 160);
+    const breakage = (Number(ocExit) !== 0 || Number(testExit) !== 0 || Number(tcExit) !== 0) ? 1 : 0;
+
+    const noteParts = [
+      `opencode_exit=${ocExit}`,
+      `test_exit=${testExit}`,
+      `typecheck_exit=${tcExit}`,
+      `tokens(in=${inputTokens},out=${outputTokens},reasoning=${reasoningTokens})`,
+      `changed=[${changed.join("; ")}]`,
+    ];
+    if (outOfScope.length > 0) noteParts.push(`oos=[${outOfScope.join("; ")}]`);
+    if (errorMsg) noteParts.push(`error=${errorMsg.replace(/\s+/g, " ").slice(0, 160)}`);
+    else if (stderrText) noteParts.push(`stderr=${stderrText}`);
+
+    const csvEscape = (v) => `"${String(v).replace(/"/g, "\"\"")}"`;
+    const row = [
+      taskId,
+      outOfScope.length,
+      breakage,
+      totalTokens,
+      0,
+      0,
+      interruptions,
+      csvEscape(noteParts.join(" | ")),
+    ].join(",");
+
+    fs.appendFileSync(baselineCsv, row + "\n", "utf8");
+    console.log(row);
+  ' "$task_id" "$EXPECTED_JSON" "$run_dir" "$BASELINE_CSV" "$oc_exit" "$test_exit" "$tc_exit"
+
+  echo "=== Finished $task_id (opencode=$oc_exit test=$test_exit typecheck=$tc_exit) ==="
+  return 0
+}
+
+for task_id in "${SELECTED_TASKS[@]}"; do
+  run_task "$task_id"
+done

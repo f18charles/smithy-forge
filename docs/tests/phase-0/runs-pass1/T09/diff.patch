@@ -1,0 +1,12 @@
+diff --git a/tests/orders.test.ts b/tests/orders.test.ts
+index c522ccb..b59e413 100644
+--- a/tests/orders.test.ts
++++ b/tests/orders.test.ts
+@@ -11,3 +11,7 @@ test("createOrder computes total and stores order", () => {
+   assert.equal(order.totalCents, 3300);
+   assert.equal(order.status, "pending");
+ });
++
++test("createOrder throws when items array is empty", () => {
++  assert.throws(() => createOrder("u_1", [], 0.1), /order must contain at least one item/);
++});

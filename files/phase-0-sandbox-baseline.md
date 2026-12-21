@@ -35,8 +35,8 @@
 - [x] **P0-T7** Build the run harness (a script)
   - Output: a script that resets the sandbox with git, runs one task, and saves the transcript, the diff, test and type check results, and token counts.
   - Verify: running the same task twice gives comparable output files. Check whether opencode can run non-interactively; if not, note how you will drive it by hand.
-- [ ] **P0-T8** Run the baseline
-  - Output: `baseline.csv` with the six metrics per task, two runs each, using a cheap model. (12/12 clean isolated runs recorded so far with `opencode/deepseek-v4.1-flash-free`; 2nd pass pending.)
+- [x] **P0-T8** Run the baseline
+  - Output: `docs/tests/phase-0/baseline.csv` with the six metrics per task, two runs each (24/24 clean isolated runs with `opencode/deepseek-v4.1-flash-free`; Pass 1 archived in `docs/tests/phase-0/runs-pass1/`, Pass 2 in `docs/tests/phase-0/runs/`).
   - Verify: all 24 runs have a row.
 - [x] **P0-T9** Write the baseline summary
   - Output: `docs/tests/phase-0/summary.md` with the headline numbers and the three worst failure patterns.
