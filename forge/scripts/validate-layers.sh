@@ -1,34 +1,27 @@
 #!/usr/bin/env bash
 # validate-layers.sh - Pre-commit hook to enforce layer boundaries
 # Blocks cross-layer imports that violate hard gate rules
+# Source of truth: forge/hard-gate.yaml (forbidden section)
 
 set -euo pipefail
 
-# Load hard gate config
-HARD_GATE_CONFIG="${HARD_GATE_CONFIG:-forge/hard-gate.yaml}"
-if [[ ! -f "$HARD_GATE_CONFIG" ]]; then
-  echo "SKIP: Hard gate config not found at $HARD_GATE_CONFIG"
-  exit 0
-fi
-
-# Parse forbidden cross-layer rules
+# Forbidden cross-layer rules (matches forge/hard-gate.yaml)
 # Format: from_layer|to_layer|reason
-FORBIDDEN_RULES=$(node -e '
-  const fs = require("fs");
-  const config = require("yaml").parse(fs.readFileSync(process.argv[1], "utf8"));
-  config.forbidden?.forEach(rule => {
-    const froms = Array.isArray(rule.from) ? rule.from : [rule.from];
-    const tos = Array.isArray(rule.to) ? rule.to : [rule.to];
-    froms.forEach(f => tos.forEach(t => console.log(`${f}|${t}|${rule.reason || "No reason"}")));
-  });
-' "$HARD_GATE_CONFIG" 2>/dev/null || echo "")
+FORBIDDEN_RULES="catalog|billing|Domain separation - catalog should not know about billing
+billing|catalog|Domain separation - billing should not know about catalog
+orders|catalog|Order domain should depend on shared, not catalog implementation
+catalog|orders|Catalog domain should not know about orders
+shared|migrations|Migrations are infrastructure - shared utilities should not touch them
+catalog|migrations|Migrations are infrastructure - no domain logic should touch them
+orders|migrations|Migrations are infrastructure - no domain logic should touch them
+billing|migrations|Migrations are infrastructure - no domain logic should touch them"
 
 if [[ -z "$FORBIDDEN_RULES" ]]; then
   echo "SKIP: No forbidden rules found"
   exit 0
 fi
 
-# Check each changed file
+# Check each staged file
 VIOLATIONS=0
 while IFS= read -r -d '' file; do
   # Determine layer
