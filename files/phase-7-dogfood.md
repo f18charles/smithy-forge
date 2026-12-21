@@ -21,7 +21,7 @@
 - [ ] **P7-T7** Write the go or no-go note
   - Output: one page answering: would I turn the gate off? Is token use no worse than baseline? What did I need that only a UI would give?
 - [ ] **P7-T8** Choose the UI shape
-  - Output: a decision between a VS Code extension panel (cheapest, cross-platform for free) or a standalone app, based on what you actually needed.
+  - Output: a decision between a VS Code extension panel (cheapest) or a standalone app, based on what you actually needed.
 
 ## Exit criteria
 

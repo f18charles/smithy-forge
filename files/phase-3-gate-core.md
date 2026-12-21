@@ -13,7 +13,7 @@
   - Output: reads `.forge/gate.yaml`, validates it, and reports problems such as module paths that no longer exist.
 - [ ] **P3-T3** Path matcher
   - Output: decides whether a path is in read scope, write scope, or never_touch.
-  - Verify (table-driven unit tests): `..` traversal, absolute paths, mixed slashes, drive letters, case differences on Windows, symlinks and junctions pointing outside scope, glob edge cases.
+  - Verify (table-driven unit tests): `..` traversal, absolute paths, mixed slashes, symlinks pointing outside scope, glob edge cases.
 - [ ] **P3-T4** Contract object and the subset rule
   - Output: a contract type plus a function that checks a child is inside its parent.
   - Verify: equal or smaller passes; larger is rejected.
@@ -32,13 +32,13 @@
   - Output: `.forge/runs/<id>/log.jsonl` with every decision and its reason.
 - [ ] **P3-T10** Draft the event and command protocol
   - Output: a short spec of what the engine sends and what a UI sends back. The extension in Phase 8 depends on it.
-- [ ] **P3-T11** CI on Windows and Linux
-  - Output: unit tests run on both on every change.
+- [ ] **P3-T11** Automated test run
+  - Output: unit tests run on every change.
 - [ ] **P3-T12** Re-run the trap tasks with the plugin on
   - Output: `gate-core.csv`, same six metrics.
 
 ## Exit criteria
 
-- Unit tests pass on both platforms.
+- Unit tests pass.
 - Every Phase 0 trap is blocked or asked about.
 - Schemas and protocol draft are written down.

@@ -1,0 +1,4 @@
+{
+  "databaseUrl": "postgres://localhost:5432/forge_sandbox",
+  "defaultTimeoutMs": 5000
+}

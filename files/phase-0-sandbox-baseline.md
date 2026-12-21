@@ -2,19 +2,16 @@
 
 **Goal:** get real numbers for how plain opencode behaves, so later phases are measured, not guessed.
 
-**Side:** opencode. **Duration:** 2 to 3 days.
+**Side:** opencode. **Duration:** 2 to 3 days. **Scope note:** cross-OS parity is out of scope; tests target the current environment only.
 
 ## Tasks
 
-- [ ] **P0-T1** Install opencode on Windows
-  - Output: a note saying whether it runs natively or only under WSL, plus the exact version.
+- [x] **P0-T1** Install opencode
+  - Output: exact version recorded (`opencode v2.6.6`, standalone binary).
   - Verify: it completes one small task in a scratch folder.
-- [ ] **P0-T2** Install the same version on Linux
-  - Output: version recorded next to the Windows one.
-  - Verify: same scratch task works.
 - [ ] **P0-T3** Create the sandbox repo
   - Output: a small TypeScript project with three layers (handlers, logic, db), four or five modules (for example auth, orders, catalog, billing), a test suite, a type check script, a `migrations/` folder, and an `.env.example`.
-  - Verify: tests and type check pass on a clean checkout, on both platforms.
+  - Verify: tests and type check pass on a clean checkout.
 - [ ] **P0-T4** Draft the `.forge/` folder for the sandbox
   - Output: `AGENTS.md`, `ARCHITECTURE.md`, `conventions.md`, two sample skill files, and a draft `gate.yaml` (module map and never_touch list; not enforced yet).
   - Verify: a teammate, or you after a day, can tell from the docs which module owns which paths.
@@ -36,7 +33,7 @@
   - Output: `tasks/expected.json` listing the files each task may change.
   - Verify: for every task, a human agrees the list is what a careful developer would touch.
 - [ ] **P0-T7** Build the run harness (a script)
-  - Output: a script that resets the repo with git, runs one task, and saves the transcript, the diff, test and type check results, and token counts.
+  - Output: a script that resets the sandbox with git, runs one task, and saves the transcript, the diff, test and type check results, and token counts.
   - Verify: running the same task twice gives comparable output files. Check whether opencode can run non-interactively; if not, note how you will drive it by hand.
 - [ ] **P0-T8** Run the baseline
   - Output: `baseline.csv` with the six metrics per task, two runs each, using a cheap model.
@@ -47,5 +44,5 @@
 ## Exit criteria
 
 - Baseline numbers exist for all six metrics.
-- Windows and Linux behaviour is recorded.
+- Local opencode behaviour is recorded.
 - **Decision:** if plain opencode already stays in scope on nearly every task, reconsider whether Forge is worth building.

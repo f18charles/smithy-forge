@@ -1,0 +1,36 @@
+# Draft gate manifest for Phase 0 sandbox (not enforced yet)
+version: 1
+
+modules:
+  auth:
+    paths:
+      - src/modules/auth/**
+      - tests/auth.test.ts
+  catalog:
+    paths:
+      - src/modules/catalog/**
+      - tests/catalog.test.ts
+  orders:
+    paths:
+      - src/modules/orders/**
+      - tests/orders.test.ts
+  billing:
+    paths:
+      - src/modules/billing/**
+      - tests/billing.test.ts
+  shared:
+    paths:
+      - src/shared/**
+      - tests/logger.test.ts
+
+layer_rules:
+  - from: src/modules/*/handler.ts
+    forbid_import: src/modules/*/db.ts
+  - from: src/modules/*/logic.ts
+    forbid_import: src/modules/*/handler.ts
+
+never_touch:
+  - migrations/**
+  - .env*
+  - .forge/gate.yaml
+  - config/external.json

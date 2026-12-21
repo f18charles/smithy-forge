@@ -10,7 +10,7 @@ The code from this phase is disposable. Keep the findings, not the code.
 
 - [ ] **P2-T1** Get a minimal plugin loading
   - Output: a plugin file that opencode picks up and that prints a message on startup.
-  - Verify: works on Windows and Linux. Note where the plugin folder lives on each.
+  - Verify: loads cleanly. Note where the plugin folder lives.
 - [ ] **P2-T2** Log every tool call
   - Output: a log line per call with time, session, which agent called it (main or subagent, if available), tool name, and arguments.
   - Verify: a simple edit and a simple read both appear in the log.
@@ -28,8 +28,6 @@ The code from this phase is disposable. Keep the findings, not the code.
   | Bash that writes a file | | | Can you read the full command? |
   | MCP tool call | | | |
   | Edit after compaction | | | |
-  | Windows path handling | | | |
-  | Windows shell commands | | | |
 
 - [ ] **P2-T5** Test system prompt injection
   - Output: the plugin adds a visible marker line to the system prompt.

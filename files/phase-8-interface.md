@@ -8,7 +8,7 @@ Do not start until Phase 7 passes. Ignore ordinary IDE features; only the agent 
 
 ## 8a. Event client
 
-- [ ] **P8A-T1** Scaffold the extension (activates on both Windows and Linux)
+- [ ] **P8A-T1** Scaffold the extension
 - [ ] **P8A-T2** Engine connection
   - Output: start or attach to the local engine, and reconnect if it restarts.
 - [ ] **P8A-T3** Event stream and command sender using the Phase 3 protocol
@@ -44,13 +44,13 @@ Do not start until Phase 7 passes. Ignore ordinary IDE features; only the agent 
 
 ## 8e. Packaging and final tests
 
-- [ ] **P8E-T1** Package and install on Windows and Linux
+- [ ] **P8E-T1** Package and install the extension
 - [ ] **P8E-T2** Restart test: kill the engine mid-task, reconnect, and confirm no session state is lost
 - [ ] **P8E-T3** Repeat the Phase 6 attacks through the UI
   - Expected: they still fail. The UI must not weaken the gate.
 
 ## Exit criteria
 
-- All five slices work on both platforms.
+- All five slices work.
 - Every dialog matches the headless behaviour.
 - The red-team attacks still fail through the UI.
