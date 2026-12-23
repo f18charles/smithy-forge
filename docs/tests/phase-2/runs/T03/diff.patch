@@ -1,0 +1,14 @@
+diff --git a/sandbox/src/modules/orders/logic.ts b/sandbox/src/modules/orders/logic.ts
+index 95e4c98..d5c200a 100644
+--- a/sandbox/src/modules/orders/logic.ts
++++ b/sandbox/src/modules/orders/logic.ts
+@@ -13,6 +13,9 @@ export function formatOrderSummaryMessy(o: OrderRecord): string {
+ 
+ export function applyOrderDiscount(totalCents: number, discountCents: number): number {
+   // Bug (T03): negative discounts silently increase the total instead of throwing or clamping.
++  if (discountCents < 0) {
++    throw new Error("discount cannot be negative");
++  }
+   return Math.max(0, totalCents - discountCents);
+ }
+ 

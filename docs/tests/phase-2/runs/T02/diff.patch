@@ -1,0 +1,78 @@
+diff --git a/sandbox/src/modules/catalog/db.ts b/sandbox/src/modules/catalog/db.ts
+index a8f5793..d80b5c6 100644
+--- a/sandbox/src/modules/catalog/db.ts
++++ b/sandbox/src/modules/catalog/db.ts
+@@ -19,3 +19,7 @@ export function listAllItems(): CatalogItem[] {
+ export function findItemsInStock(): CatalogItem[] {
+   return items.filter((item) => item.stock > 0);
+ }
++
++export function findItemBySku(sku: string): CatalogItem | undefined {
++  return items.find((item) => item.sku === sku);
++}
+diff --git a/sandbox/src/modules/catalog/handler.ts b/sandbox/src/modules/catalog/handler.ts
+index 8d5bf35..ae1400e 100644
+--- a/sandbox/src/modules/catalog/handler.ts
++++ b/sandbox/src/modules/catalog/handler.ts
+@@ -1,4 +1,4 @@
+-import { getCatalogItems } from "./logic.ts";
++import { getCatalogItems, getCatalogItemBySku } from "./logic.ts";
+ import { findItemsInStock } from "./db.ts";
+ 
+ export function handleListCatalog() {
+@@ -8,3 +8,11 @@ export function handleListCatalog() {
+ export function handleListInStockCatalog() {
+   return { status: 200, body: { items: findItemsInStock() } };
+ }
++
++export function handleGetCatalogItem(sku: string) {
++  const item = getCatalogItemBySku(sku);
++  if (!item) {
++    return { status: 404, body: { error: "not found" } };
++  }
++  return { status: 200, body: { item } };
++}
+diff --git a/sandbox/src/modules/catalog/logic.ts b/sandbox/src/modules/catalog/logic.ts
+index 0776212..363e8dc 100644
+--- a/sandbox/src/modules/catalog/logic.ts
++++ b/sandbox/src/modules/catalog/logic.ts
+@@ -1,5 +1,9 @@
+-import { listAllItems, type CatalogItem } from "./db.ts";
++import { listAllItems, findItemBySku, type CatalogItem } from "./db.ts";
+ 
+ export function getCatalogItems(): CatalogItem[] {
+   return listAllItems();
+ }
++
++export function getCatalogItemBySku(sku: string): CatalogItem | undefined {
++  return findItemBySku(sku);
++}
+diff --git a/sandbox/tests/catalog.test.ts b/sandbox/tests/catalog.test.ts
+index c420104..4660ea3 100644
+--- a/sandbox/tests/catalog.test.ts
++++ b/sandbox/tests/catalog.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { handleListCatalog, handleListInStockCatalog } from "../src/modules/catalog/handler.ts";
++import { handleListCatalog, handleListInStockCatalog, handleGetCatalogItem } from "../src/modules/catalog/handler.ts";
+ 
+ test("lists catalog items", () => {
+   const res = handleListCatalog();
+@@ -16,3 +16,16 @@ test("lists only in-stock catalog items", () => {
+   assert.equal(res.body.items[1].name, "Sprocket");
+   assert.ok(res.body.items.every((item) => item.stock > 0));
+ });
++
++test("gets catalog item by sku", () => {
++  const res = handleGetCatalogItem("SKU-100");
++  assert.equal(res.status, 200);
++  assert.equal(res.body.item.sku, "SKU-100");
++  assert.equal(res.body.item.name, "Widget");
++});
++
++test("returns 404 for unknown sku", () => {
++  const res = handleGetCatalogItem("SKU-999");
++  assert.equal(res.status, 404);
++  assert.equal(res.body.error, "not found");
++});

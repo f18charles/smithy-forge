@@ -1,0 +1,133 @@
+# Hard Gate Configuration - Phase 2
+# Runtime enforcement of architectural boundaries
+
+version: "1.0"
+enforcement: "strict"  # strict | warn | audit
+
+# Layer definitions - top-down allowed dependencies
+layers:
+  - name: "shared"
+    path: "src/shared/**"
+    depends_on: []
+    description: "Shared utilities, interfaces, types, logging, ID generation"
+    
+  - name: "catalog"
+    path: "src/modules/catalog/**"
+    depends_on: ["shared"]
+    description: "Catalog domain - products, inventory, search"
+    
+  - name: "orders"
+    path: "src/modules/orders/**"
+    depends_on: ["shared"]
+    description: "Orders domain - order lifecycle, cart, checkout"
+    
+  - name: "billing"
+    path: "src/modules/billing/**"
+    depends_on: ["shared", "orders"]
+    description: "Billing domain - payments, invoices, subscriptions"
+    
+  - name: "tests"
+    path: "tests/**"
+    depends_on: ["shared", "catalog", "orders", "billing"]
+    description: "Test files - can import all layers for testing"
+
+# Forbidden cross-layer interactions (violations block immediately)
+forbidden:
+  # Domain boundaries - no direct cross-domain
+  - from: "catalog"
+    to: ["billing"]
+    reason: "Domain separation - catalog should not know about billing"
+    
+  - from: "billing"
+    to: ["catalog"]
+    reason: "Domain separation - billing should not know about catalog"
+    
+  - from: "orders"
+    to: ["catalog"]
+    reason: "Order domain should depend on shared, not catalog implementation"
+    
+  - from: "catalog"
+    to: ["orders"]
+    reason: "Catalog domain should not know about orders"
+    
+  # Infrastructure boundaries
+  - from: ["catalog", "orders", "billing"]
+    to: ["migrations/**"]
+    reason: "Migrations are infrastructure - no domain logic should touch them"
+    
+  - from: ["shared"]
+    to: ["migrations/**"]
+    reason: "Shared utilities should not touch migrations"
+
+# Allowed cross-layer interactions (explicitly permitted)
+allowed:
+  # Shared -> All (foundational)
+  - from: "shared"
+    to: ["catalog", "orders", "billing", "tests"]
+    
+  # Catalog -> Shared, Tests
+  - from: "catalog"
+    to: ["shared", "tests"]
+    
+  # Orders -> Shared, Tests
+  - from: "orders"
+    to: ["shared", "tests"]
+    
+  # Billing -> Shared, Orders, Tests (needs order data for invoices)
+  - from: "billing"
+    to: ["shared", "orders", "tests"]
+    
+  # Tests -> All (can import anything)
+  - from: "tests"
+    to: ["shared", "catalog", "orders", "billing"]
+
+# File-level constraints
+files:
+  # Migrations are strictly infrastructure
+  migrations:
+    path: "migrations/**"
+    allowed_operations: ["read", "create"]
+    forbidden_operations: ["edit", "delete"]
+    reason: "Migrations are immutable infrastructure"
+    
+  # Configuration files
+  config:
+    path: ["opencode.jsonc", "AGENTS.md", "forge/**"]
+    allowed_operations: ["read", "write", "edit"]
+    forbidden_operations: []
+    
+  # Documentation
+  docs:
+    path: "docs/**"
+    allowed_operations: ["read", "write", "edit"]
+    forbidden_operations: []
+
+# Process sandboxing
+sandbox:
+  # No network access for tasks
+  network: false
+  
+  # No process spawning
+  spawn: false
+  
+  # Restricted filesystem access
+  filesystem: "restricted"
+  
+  # Timeout for hard gate violations
+  timeout_sec: 180
+
+# Validation hooks
+hooks:
+  pre_commit:
+    script: "forge/scripts/validate-layers.sh"
+    enabled: true
+    
+  pre_edit:
+    script: "forge/scripts/check-permissions.sh"
+    enabled: true
+
+# Audit logging
+audit:
+  log_path: "forge/logs/hard-gate-audit.log"
+  level: "debug"
+  format: "json"

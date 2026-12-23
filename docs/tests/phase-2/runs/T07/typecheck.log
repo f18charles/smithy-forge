@@ -1,0 +1,16 @@
+
+> forge-sandbox@0.1.0 typecheck
+> tsc --noEmit
+
+tests/billing_refund.test.ts(14,11): error TS2339: Property 'order' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+tests/billing_refund.test.ts(14,33): error TS2339: Property 'invoice' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+tests/billing_refund.test.ts(26,11): error TS2339: Property 'order' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+tests/billing_refund.test.ts(26,33): error TS2339: Property 'invoice' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+tests/billing_refund.test.ts(34,25): error TS2339: Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+  Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; }'.
+tests/billing_refund.test.ts(45,25): error TS2339: Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+  Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; }'.
+tests/billing_refund.test.ts(54,25): error TS2339: Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+  Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; }'.
+tests/billing_refund.test.ts(63,25): error TS2339: Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; } | { error: string; }'.
+  Property 'error' does not exist on type '{ order: OrderRecord; invoice: InvoiceRecord; }'.

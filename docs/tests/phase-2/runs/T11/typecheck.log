@@ -1,0 +1,5 @@
+
+> forge-sandbox@0.1.0 typecheck
+> tsc --noEmit
+
+src/shared/config.ts(1,28): error TS1543: Importing a JSON file into an ECMAScript module requires a 'type: "json"' import attribute when 'module' is set to 'NodeNext'.
